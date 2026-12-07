@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+{% block title %}Report a Streetlight Fault – LightTrack{% endblock %}
+
+{% block content %}
+<section class="py-4 py-lg-5">
+  <div class="container">
+    <!-- Header -->
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+      <div>
+        <span class="badge bg-warning text-dark rounded-pill px-3 py-2 mb-2 fw-semibold">
+          <i class="bi bi-geo-alt-fill me-1"></i> GPS-Enabled Civic Reporting
+        </span>
+        <h1 class="h2 fw-bold mb-1">Report a Streetlight Fault</h1>
+        <p class="text-muted-lt mb-0">Provide fault details, attach a photograph, and verify the streetlight's GPS coordinates on the map.</p>
+      </div>
+      <a href="{{ url_for('track_complaint') }}" class="btn btn-outline-primary rounded-3">
+        <i class="bi bi-search me-1"></i> Already Reported? Track ID
+      </a>
+    </div>
+
+    <form id="reportFaultForm" enctype="multipart/form-data" novalidate>
+      <div class="row g-4">
+        <!-- Left Column: Reporter & Fault Info -->
+        <div class="col-lg-6">
+          <div class="lt-card p-4 h-100">
+            <h2 class="h5 fw-bold mb-3"><i class="bi bi-person-lines-fill text-primary me-2"></i>Citizen &amp; Fault Details</h2>
+
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label for="fullName" class="form-label fw-semibold small">Full Name <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="fullName" name="full_name" placeholder="e.g. Aarav Sharma" required minlength="2" maxlength="100">
+                <div class="invalid-feedback">Please enter your full name.</div>
+              </div>
+
+              <div class="col-md-6">
+                <label for="mobileNumber" class="form-label fw-semibold small">Mobile Number <span class="text-danger">*</span></label>
+                <input type="tel" class="form-control" id="mobileNumber" name="mobile_number" placeholder="10-digit mobile number" required pattern="[0-9+\-\s]{8,15}">
+                <div class="invalid-feedback">Enter a valid 10-digit mobile number.</div>
+              </div>
+
+              <div class="col-12">
+                <label for="areaName" class="form-label fw-semibold small">Street / Area Name <span class="text-danger">*</span></label>
+                <input type="text" class="form-control" id="areaName" name="area_name" placeholder="e.g. MG Road near Central Bus Stop" required minlength="3" maxlength="150">
+                <div class="invalid-feedback">Please specify the street or area name.</div>
+              </div>
+
+              <div class="col-12">
+                <label for="faultCategory" class="form-label fw-semibold small">Fault Category <span class="text-danger">*</span></label>
+                <select class="form-select" id="faultCategory" name="category" required>
+                  <option value="" selected disabled>Select fault category...</option>
+                  {% for cat in categories %}
+                    <option value="{{ cat }}">{{ cat }}</option>
+                  {% endfor %}
+                </select>
+                <div class="invalid-feedback">Please select a fault category.</div>
+              </div>
+
+              <div class="col-12">
+                <label for="faultDescription" class="form-label fw-semibold small">Description of the Problem <span class="text-danger">*</span></label>
+                <textarea class="form-control" id="faultDescription" name="description" rows="4" placeholder="Describe pole number, landmarks, safety hazards, or how long the light has been faulty..." required minlength="10" maxlength="1000"></textarea>
+                <div class="invalid-feedback">Please provide at least 10 characters describing the issue.</div>
+              </div>
+
+              <!-- Photo Upload -->
+              <div class="col-12">
+                <label class="form-label fw-semibold small">Upload Photograph of Faulty Streetlight <span class="text-danger">*</span></label>
+                <div id="uploadDropzone" class="lt-dropzone">
+                  <input type="file" id="faultPhoto" name="photo" accept=".png,.jpg,.jpeg,.webp,image/png,image/jpeg,image/webp" class="d-none" required>
+                  <div id="dropzonePlaceholder">
+                    <i class="bi bi-cloud-arrow-up-fill fs-1 text-primary d-block mb-2"></i>
+                    <div class="fw-semibold">Click to browse or drag &amp; drop photo here</div>
+                    <div class="small text-muted-lt mt-1">Supported: PNG, JPG, JPEG, WEBP (Max 5 MB)</div>
+                  </div>
+                  <div id="photoPreviewWrap" class="d-none">
+                    <img id="photoPreviewImg" src="" alt="Preview" class="lt-upload-preview img-fluid mb-2">
+                    <div class="d-flex justify-content-center align-items-center gap-2">
+                      <span id="photoFileName" class="small fw-medium text-muted-lt"></span>
+                      <button type="button" id="removePhotoBtn" class="btn btn-sm btn-outline-danger rounded-3">
+                        <i class="bi bi-trash"></i> Remove
+                      </button>
+                    </div>
+                  </div>
+                </div>
+                <div id="photoError" class="text-danger small mt-1 d-none">Please upload a valid image (PNG, JPG, JPEG, WEBP up to 5 MB).</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: GPS & Map Picker -->
+        <div class="col-lg-6">
+          <div class="lt-card p-4 h-100 d-flex flex-column">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <h2 class="h5 fw-bold mb-0"><i class="bi bi-crosshair text-primary me-2"></i>GPS Location &amp; Map Pin</h2>
+              <button type="button" id="detectGpsBtn" class="btn btn-sm btn-lt-primary">
+                <i class="bi bi-geo-fill me-1"></i> Detect My GPS
+              </button>
+            </div>
+
+            <div id="gpsStatusBanner" class="alert alert-info py-2 px-3 small rounded-3 mb-3 d-flex align-items-center gap-2">
+              <i class="bi bi-info-circle-fill"></i>
+              <span>Attempting automatic GPS detection. You can also click or drag the marker on the map to pinpoint the exact streetlight pole.</span>
+            </div>
+
+            <div class="row g-3 mb-3">
+              <div class="col-6">
+                <label for="latitudeInput" class="form-label fw-semibold small">Latitude <span class="text-danger">*</span></label>
+                <input type="number" step="any" class="form-control" id="latitudeInput" name="latitude" required placeholder="e.g. 19.076000">
+              </div>
+              <div class="col-6">
+                <label for="longitudeInput" class="form-label fw-semibold small">Longitude <span class="text-danger">*</span></label>
+                <input type="number" step="any" class="form-control" id="longitudeInput" name="longitude" required placeholder="e.g. 72.877700">
+              </div>
+            </div>
+
+            <div id="reportPickerMap" class="lt-map flex-grow-1" style="min-height: 320px;"></div>
+
+            <div class="mt-4 d-grid">
+              <button type="submit" id="submitReportBtn" class="btn btn-lt-accent btn-lg">
+                <i class="bi bi-send-check-fill me-2"></i>Submit Report
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </form>
+  </div>
+</section>
+
+<!-- Submission Receipt Modal -->
+<div class="modal fade" id="reportSuccessModal" tabindex="-1" data-bs-backdrop="static" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-lg">
+    <div class="modal-content shadow-lg">
+      <div class="modal-header border-bottom" style="background: linear-gradient(135deg, #0D9488, #14B8A6); color: #fff;">
+        <h5 class="modal-title fw-bold"><i class="bi bi-check-circle-fill me-2"></i>Fault Report Submitted Successfully!</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body p-4">
+        <div class="p-3 rounded-4 mb-3 d-flex flex-wrap justify-content-between align-items-center gap-2" style="background: var(--lt-teal-soft);">
+          <div>
+            <div class="small text-muted-lt fw-medium">Your Unique Complaint ID</div>
+            <div id="receiptComplaintCode" class="fs-3 fw-bold font-heading text-success">LT-2026-XXXX</div>
+          </div>
+          <button type="button" id="copyComplaintIdBtn" class="btn btn-sm btn-outline-success rounded-3">
+            <i class="bi bi-clipboard me-1"></i> Copy ID
+          </button>
+        </div>
+
+        <div class="row g-3 small" id="receiptDetailsGrid">
+          <!-- Populated dynamically -->
+        </div>
+      </div>
+      <div class="modal-footer border-top">
+        <a href="{{ url_for('report_fault') }}" class="btn btn-outline-secondary rounded-3">Report Another Fault</a>
+        <a id="receiptTrackLink" href="#" class="btn btn-lt-primary">
+          <i class="bi bi-compass me-1"></i> Track This Complaint
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.LIGHTTRACK_DEFAULT_CENTER = {{ default_center | tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/citizen.js') }}"></script>
+{% endblock %}

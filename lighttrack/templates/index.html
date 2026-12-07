@@ -1,0 +1,220 @@
+{% extends "base.html" %}
+{% block title %}LightTrack – Citizen Portal{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="lt-hero">
+  <div class="container">
+    <div class="row align-items-center gy-5">
+      <div class="col-lg-7">
+        <div class="lt-hero-pill mb-3">
+          <i class="bi bi-broadcast-pin"></i>
+          <span>Smart City Streetlight Monitoring</span>
+        </div>
+        <h1 class="display-5 fw-bold mb-3 lh-sm">
+          Brighten Your Streets, One Report at a Time.
+        </h1>
+        <p class="lead opacity-75 mb-4" style="max-width: 600px;">
+          LightTrack empowers citizens to report non-functional, flickering, or damaged streetlights with exact GPS coordinates and photo evidence—helping municipal engineering teams restore safe neighborhood lighting faster.
+        </p>
+        <div class="d-flex flex-wrap gap-3">
+          <a href="{{ url_for('report_fault') }}" class="btn btn-lt-accent btn-lg">
+            <i class="bi bi-plus-circle-fill me-2"></i>Report a Fault
+          </a>
+          <a href="{{ url_for('track_complaint') }}" class="btn btn-lt-outline-light btn-lg">
+            <i class="bi bi-compass me-2"></i>Track Complaint
+          </a>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="lt-hero-visual">
+          <div class="d-flex align-items-center justify-content-between mb-3">
+            <div class="d-flex align-items-center gap-2">
+              <span class="badge bg-warning text-dark rounded-pill px-3 py-2 fw-semibold">
+                <i class="bi bi-geo-alt-fill me-1"></i> GPS Verified
+              </span>
+              <span class="badge bg-success-subtle text-success rounded-pill px-3 py-2 fw-semibold">
+                <i class="bi bi-lightning-charge-fill me-1"></i> Live Dispatch
+              </span>
+            </div>
+            <span class="small text-white-50">24/7 Civic Grid</span>
+          </div>
+
+          <!-- Custom Streetlight Illustration SVG -->
+          <div class="rounded-4 p-3 mb-3" style="background: rgba(13, 22, 41, 0.72); border: 1px solid rgba(255,255,255,0.08);">
+            <svg viewBox="0 0 420 190" class="w-100" role="img" aria-label="Smart streetlight illustration">
+              <defs>
+                <radialGradient id="lampGlow" cx="50%" cy="20%" r="70%">
+                  <stop offset="0%" stop-color="#FFC928" stop-opacity="0.75"/>
+                  <stop offset="100%" stop-color="#FFC928" stop-opacity="0"/>
+                </radialGradient>
+              </defs>
+              <rect width="420" height="190" rx="12" fill="#0F172A"/>
+              <path d="M0 155 H420 V190 H0 Z" fill="#1E293B"/>
+              <line x1="20" y1="172" x2="400" y2="172" stroke="#475569" stroke-width="3" stroke-dasharray="16 12"/>
+              <polygon points="150,42 75,155 225,155" fill="url(#lampGlow)"/>
+              <rect x="208" y="34" width="8" height="122" rx="4" fill="#94A3B8"/>
+              <path d="M212 38 Q212 24 195 24 H146" stroke="#CBD5E1" stroke-width="6" fill="none" stroke-linecap="round"/>
+              <rect x="136" y="24" width="28" height="11" rx="5" fill="#FFC928"/>
+              <circle cx="315" cy="65" r="24" fill="#2563EB" fill-opacity="0.22"/>
+              <circle cx="315" cy="65" r="14" fill="#14B8A6"/>
+              <path d="M309 65 l4 4 l8 -8" stroke="#fff" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+              <text x="275" y="108" fill="#E2E8F0" font-size="11" font-family="Inter, sans-serif" font-weight="600">Pinpointed &amp; Resolved</text>
+              <text x="275" y="124" fill="#94A3B8" font-size="10" font-family="Inter, sans-serif">Avg turnaround: 24-48h</text>
+            </svg>
+          </div>
+
+          <div class="row g-2 text-center">
+            <div class="col-4">
+              <div class="p-2 rounded-3" style="background: rgba(255,255,255,0.06);">
+                <div class="fw-bold fs-5 text-warning">{{ stats.total }}</div>
+                <div class="small text-white-50" style="font-size: 0.75rem;">Logged</div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="p-2 rounded-3" style="background: rgba(255,255,255,0.06);">
+                <div class="fw-bold fs-5 text-info">{{ stats.in_progress }}</div>
+                <div class="small text-white-50" style="font-size: 0.75rem;">Active</div>
+              </div>
+            </div>
+            <div class="col-4">
+              <div class="p-2 rounded-3" style="background: rgba(255,255,255,0.06);">
+                <div class="fw-bold fs-5" style="color: #5EEAD4;">{{ stats.resolved }}</div>
+                <div class="small text-white-50" style="font-size: 0.75rem;">Restored</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Quick Statistics Cards -->
+<section class="container lt-floating-stats mb-5">
+  <div class="row g-3 g-lg-4">
+    <div class="col-md-4">
+      <div class="lt-stat-card lt-stat-navy">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <div class="text-white-50 small fw-medium mb-1">Total Reports</div>
+            <div class="display-6 fw-bold mb-0">{{ stats.total }}</div>
+            <div class="small text-white-50 mt-1">Across all city wards</div>
+          </div>
+          <div class="lt-stat-icon"><i class="bi bi-clipboard2-data-fill"></i></div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="lt-stat-card lt-stat-teal">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <div class="text-white-50 small fw-medium mb-1">Resolved Complaints</div>
+            <div class="display-6 fw-bold mb-0">{{ stats.resolved }}</div>
+            <div class="small text-white-50 mt-1">Streetlights restored &amp; verified</div>
+          </div>
+          <div class="lt-stat-icon"><i class="bi bi-check2-circle"></i></div>
+        </div>
+      </div>
+    </div>
+    <div class="col-md-4">
+      <div class="lt-stat-card lt-stat-amber">
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <div class="text-white-50 small fw-medium mb-1">Pending Complaints</div>
+            <div class="display-6 fw-bold mb-0">{{ stats.pending }}</div>
+            <div class="small text-white-50 mt-1">Awaiting review or repair</div>
+          </div>
+          <div class="lt-stat-icon"><i class="bi bi-hourglass-split"></i></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Interactive Map Section -->
+<section class="container mb-5">
+  <div class="lt-card p-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+      <div>
+        <h2 class="h4 fw-bold mb-1">Live Streetlight Fault Map</h2>
+        <p class="text-muted-lt small mb-0">Explore reported streetlight locations across the city. Click any marker to inspect status or track the report.</p>
+      </div>
+      <div class="d-flex flex-wrap gap-2 small">
+        <span class="lt-badge badge-submitted"><i class="bi bi-circle-fill"></i> Submitted</span>
+        <span class="lt-badge badge-in-progress"><i class="bi bi-circle-fill"></i> In Progress</span>
+        <span class="lt-badge badge-resolved"><i class="bi bi-circle-fill"></i> Resolved</span>
+        <span class="lt-badge badge-rejected"><i class="bi bi-circle-fill"></i> Rejected</span>
+      </div>
+    </div>
+    <div id="citizenMap" class="lt-map"></div>
+  </div>
+</section>
+
+<!-- Recent Reported Streetlight Issues -->
+<section class="container mb-5">
+  <div class="d-flex flex-wrap justify-content-between align-items-end gap-2 mb-4">
+    <div>
+      <h2 class="h4 fw-bold mb-1">Recent Reported Streetlight Issues</h2>
+      <p class="text-muted-lt small mb-0">Latest civic submissions and live municipal repair updates</p>
+    </div>
+    <a href="{{ url_for('report_fault') }}" class="btn btn-lt-primary btn-sm">
+      <i class="bi bi-camera-fill me-1"></i> Submit New Report
+    </a>
+  </div>
+
+  {% if recent_complaints %}
+    <div class="row g-4">
+      {% for c in recent_complaints %}
+        <div class="col-md-6 col-lg-4">
+          <div class="lt-card lt-card-hover h-100 p-3 d-flex flex-column">
+            {% if c.photo_path %}
+              <img src="{{ url_for('uploaded_media', filename=c.photo_path.rsplit('/', 1)[-1]) }}" alt="{{ c.category }}" class="lt-issue-thumb mb-3">
+            {% else %}
+              <div class="lt-issue-thumb mb-3 d-flex align-items-center justify-content-center text-white-50">
+                <i class="bi bi-lightbulb-off fs-1"></i>
+              </div>
+            {% endif %}
+
+            <div class="d-flex justify-content-between align-items-center mb-2">
+              <span class="fw-bold small text-primary">{{ c.complaint_code }}</span>
+              <span class="lt-badge badge-{{ c.status.lower().replace(' ', '-') }}">{{ c.status }}</span>
+            </div>
+
+            <h3 class="h6 fw-bold mb-1">{{ c.category }}</h3>
+            <p class="small text-muted-lt mb-2">
+              <i class="bi bi-geo-alt-fill text-danger me-1"></i>{{ c.area_name }}
+            </p>
+            <p class="small text-muted-lt flex-grow-1 mb-3">
+              {{ c.description[:110] }}{% if c.description|length > 110 %}...{% endif %}
+            </p>
+
+            <div class="d-flex justify-content-between align-items-center pt-2 border-top small">
+              <span class="text-muted-lt"><i class="bi bi-clock me-1"></i>{{ c.created_at[:16] }}</span>
+              <a href="{{ url_for('track_complaint_by_id', complaint_code=c.complaint_code) }}" class="fw-semibold text-primary">
+                Track <i class="bi bi-arrow-right"></i>
+              </a>
+            </div>
+          </div>
+        </div>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="lt-empty-state">
+      <div class="lt-empty-icon"><i class="bi bi-lightbulb"></i></div>
+      <h3 class="h5 fw-bold">No Streetlight Reports Yet</h3>
+      <p class="text-muted-lt small mb-3">All streets appear illuminated! Spot a dark or flickering pole? Report it in under a minute.</p>
+      <a href="{{ url_for('report_fault') }}" class="btn btn-lt-primary">Report First Fault</a>
+    </div>
+  {% endif %}
+</section>
+{% endblock %}
+
+{% block scripts %}
+<script>
+  window.LIGHTTRACK_MAP_COMPLAINTS = {{ map_complaints | tojson }};
+  window.LIGHTTRACK_DEFAULT_CENTER = {{ default_center | tojson }};
+</script>
+<script src="{{ url_for('static', filename='js/citizen.js') }}"></script>
+{% endblock %}

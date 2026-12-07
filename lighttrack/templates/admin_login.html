@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}Admin Login – LightTrack{% endblock %}
+
+{% block content %}
+<section class="py-5">
+  <div class="container">
+    <div class="row justify-content-center align-items-center" style="min-height: 70vh;">
+      <div class="col-md-7 col-lg-5">
+        <div class="lt-card p-4 p-md-5 shadow-lg">
+          <div class="text-center mb-4">
+            <div class="lt-avatar lt-avatar-lg mx-auto mb-3">{{ admin_identity.initials }}</div>
+            <h1 class="h3 fw-bold mb-1">Admin Portal Sign In</h1>
+            <p class="small text-muted-lt mb-0">LightTrack Municipal Lighting Control Center</p>
+          </div>
+
+          {% if error %}
+            <div class="alert alert-danger rounded-3 small d-flex align-items-center gap-2">
+              <i class="bi bi-shield-exclamation fs-5"></i>
+              <span>{{ error }}</span>
+            </div>
+          {% endif %}
+
+          <form method="POST" action="{{ url_for('admin_login') }}">
+            <div class="mb-3">
+              <label for="username" class="form-label small fw-semibold">Username or Email</label>
+              <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-person-badge"></i></span>
+                <input type="text" class="form-control" id="username" name="username" value="{{ request.form.get('username', '') }}" placeholder="shivmani.santosh or admin@lighttrack.gov" required autofocus>
+              </div>
+            </div>
+
+            <div class="mb-4">
+              <label for="password" class="form-label small fw-semibold">Password</label>
+              <div class="input-group">
+                <span class="input-group-text"><i class="bi bi-key"></i></span>
+                <input type="password" class="form-control" id="password" name="password" placeholder="Enter password" required>
+              </div>
+            </div>
+
+            <div class="d-grid mb-3">
+              <button type="submit" class="btn btn-lt-primary btn-lg">
+                <i class="bi bi-box-arrow-in-right me-2"></i>Sign In to Dashboard
+              </button>
+            </div>
+          </form>
+
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

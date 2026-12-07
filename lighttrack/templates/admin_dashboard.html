@@ -1,0 +1,613 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Admin Dashboard – LightTrack</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Poppins:wght@500;600;700;800&display=swap" rel="stylesheet">
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <div class="lt-admin-shell">
+    <!-- Sidebar Navigation -->
+    <aside id="adminSidebar" class="lt-sidebar">
+      <div class="p-3 border-bottom border-white border-opacity-10 d-flex align-items-center justify-content-between">
+        <a href="{{ url_for('index') }}" class="lt-brand">
+          <span class="lt-brand-icon"><i class="bi bi-lightbulb-fill"></i></span>
+          <span>LightTrack</span>
+        </a>
+        <button id="closeSidebarBtn" class="btn btn-sm btn-outline-light d-lg-none border-0">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <!-- Admin Profile Card in Sidebar -->
+      <div class="p-3 mx-3 mt-3 rounded-4" style="background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255,255,255,0.1);">
+        <div class="d-flex align-items-center gap-2">
+          <div class="lt-avatar">{{ admin.initials }}</div>
+          <div class="min-w-0">
+            <div class="fw-bold text-white text-truncate small">{{ admin.full_name }}</div>
+            <div class="text-warning text-truncate" style="font-size: 0.72rem;">{{ admin.role }}</div>
+          </div>
+        </div>
+      </div>
+
+      <nav class="mt-3 flex-grow-1 overflow-y-auto pb-3">
+        <div class="px-4 py-1 text-uppercase text-white-50 fw-semibold" style="font-size: 0.7rem; letter-spacing: 0.06em;">Operations</div>
+        <button class="lt-sidebar-link active" data-section="overviewSection">
+          <i class="bi bi-grid-1x2-fill"></i> Dashboard Overview
+        </button>
+        <button class="lt-sidebar-link" data-section="complaintsSection">
+          <i class="bi bi-list-check"></i> Complaint Management
+        </button>
+        <button class="lt-sidebar-link" data-section="mapSection">
+          <i class="bi bi-map-fill"></i> Interactive Fault Map
+        </button>
+        <button class="lt-sidebar-link" data-section="analyticsSection">
+          <i class="bi bi-bar-chart-line-fill"></i> Analytics &amp; Insights
+        </button>
+
+        <div class="px-4 py-1 mt-3 text-uppercase text-white-50 fw-semibold" style="font-size: 0.7rem; letter-spacing: 0.06em;">Team &amp; System</div>
+        <button class="lt-sidebar-link" data-section="staffSection">
+          <i class="bi bi-people-fill"></i> Maintenance Staff
+        </button>
+        <button class="lt-sidebar-link" data-section="notificationsSection">
+          <i class="bi bi-bell-fill"></i> Notifications
+          <span id="sidebarNotifBadge" class="badge rounded-pill bg-danger ms-auto d-none">0</span>
+        </button>
+        <button class="lt-sidebar-link" data-section="profileSection">
+          <i class="bi bi-person-circle"></i> Admin Profile
+        </button>
+      </nav>
+
+      <div class="p-3 border-top border-white border-opacity-10 d-grid gap-2">
+        <a href="{{ url_for('index') }}" class="btn btn-sm btn-outline-light rounded-3">
+          <i class="bi bi-globe2 me-1"></i> Citizen Portal
+        </a>
+        <a href="{{ url_for('admin_logout') }}" class="btn btn-sm btn-danger rounded-3">
+          <i class="bi bi-box-arrow-right me-1"></i> Sign Out
+        </a>
+      </div>
+    </aside>
+
+    <!-- Main Admin Workspace -->
+    <div class="lt-admin-main">
+      <!-- Topbar Header -->
+      <header class="lt-admin-topbar d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="d-flex align-items-center gap-3">
+          <button id="openSidebarBtn" class="btn btn-lt-icon d-lg-none" type="button" aria-label="Toggle Menu">
+            <i class="bi bi-list fs-5"></i>
+          </button>
+          <div>
+            <h1 class="h5 fw-bold mb-0">Welcome back, {{ admin.full_name }}</h1>
+            <div class="small text-muted-lt">Smart Streetlight Operations &amp; Dispatch Center</div>
+          </div>
+        </div>
+
+        <div class="d-flex align-items-center gap-2">
+          <a id="topExportCsvBtn" href="{{ url_for('admin_export_csv') }}" class="btn btn-sm btn-outline-primary rounded-3 d-none d-sm-inline-flex align-items-center gap-1">
+            <i class="bi bi-filetype-csv"></i> Export CSV
+          </a>
+
+          <!-- Admin Notification Bell -->
+          <div class="dropdown">
+            <button class="btn-lt-icon position-relative" type="button" data-bs-toggle="dropdown" aria-expanded="false" title="Admin Notifications">
+              <i class="bi bi-bell-fill"></i>
+              <span id="adminNotifBadge" class="position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger d-none">0</span>
+            </button>
+            <div class="dropdown-menu dropdown-menu-end p-0" style="width: 340px; max-height: 410px; overflow-y: auto;">
+              <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+                <span class="fw-bold small">Admin Alerts ({{ admin.full_name }})</span>
+                <button id="markAllReadDropdownBtn" class="btn btn-link btn-sm p-0 text-decoration-none">Mark all read</button>
+              </div>
+              <div id="adminNotifDropdownList">
+                <div class="p-3 text-center small text-muted-lt">Loading...</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Dark Mode Toggle -->
+          <button type="button" class="btn-lt-icon" data-theme-toggle title="Toggle Dark Mode">
+            <i class="bi bi-moon-stars-fill"></i>
+          </button>
+
+          <!-- Header Admin Profile Chip -->
+          <button type="button" class="btn p-1 pe-2 border rounded-3 d-flex align-items-center gap-2 bg-transparent" data-jump-section="profileSection">
+            <span class="lt-avatar" style="width: 34px; height: 34px; font-size: 0.85rem;">{{ admin.initials }}</span>
+            <span class="d-none md-inline d-md-inline text-start">
+              <span class="d-block fw-semibold small lh-1" style="color: var(--lt-text);">{{ admin.full_name }}</span>
+              <span class="d-block text-muted-lt" style="font-size: 0.7rem;">Administrator</span>
+            </span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Workspace Sections -->
+      <div class="p-3 p-lg-4 flex-grow-1">
+
+        <!-- 1. OVERVIEW SECTION -->
+        <section id="overviewSection" class="admin-section">
+          <!-- Colorful Stats Cards -->
+          <div class="row g-3 mb-4" id="adminStatsGrid">
+            <div class="col-6 col-xl">
+              <div class="lt-stat-card lt-stat-navy">
+                <div class="d-flex justify-content-between align-items-center">
+                  <div>
+                    <div class="small text-white-50">Total Complaints</div>
+                    <div id="statTotal" class="fs-2 fw-bold">0</div>
+                  </div>
+                  <div class="lt-stat-icon"><i class="bi bi-layers-fill"></i></div>
+                </div>
+              </div>
+            </div>
+            <div class="col-6 col-xl">
+              <div class="lt-stat-card lt-stat-amber">
+                <div class="d-flex justify-content-between align-items-center">
+                  <div>
+                    <div class="small text-white-50">Pending</div>
+                    <div id="statPending" class="fs-2 fw-bold">0</div>
+                  </div>
+                  <div class="lt-stat-icon"><i class="bi bi-clock-history"></i></div>
+                </div>
+              </div>
+            </div>
+            <div class="col-6 col-xl">
+              <div class="lt-stat-card lt-stat-blue">
+                <div class="d-flex justify-content-between align-items-center">
+                  <div>
+                    <div class="small text-white-50">In Progress</div>
+                    <div id="statInProgress" class="fs-2 fw-bold">0</div>
+                  </div>
+                  <div class="lt-stat-icon"><i class="bi bi-tools"></i></div>
+                </div>
+              </div>
+            </div>
+            <div class="col-6 col-xl">
+              <div class="lt-stat-card lt-stat-teal">
+                <div class="d-flex justify-content-between align-items-center">
+                  <div>
+                    <div class="small text-white-50">Resolved</div>
+                    <div id="statResolved" class="fs-2 fw-bold">0</div>
+                  </div>
+                  <div class="lt-stat-icon"><i class="bi bi-check-circle-fill"></i></div>
+                </div>
+              </div>
+            </div>
+            <div class="col-12 col-xl">
+              <div class="lt-stat-card lt-stat-coral">
+                <div class="d-flex justify-content-between align-items-center">
+                  <div>
+                    <div class="small text-white-50">Rejected</div>
+                    <div id="statRejected" class="fs-2 fw-bold">0</div>
+                  </div>
+                  <div class="lt-stat-icon"><i class="bi bi-x-octagon-fill"></i></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="row g-4 mb-4">
+            <div class="col-lg-8">
+              <div class="lt-card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                  <h2 class="h6 fw-bold mb-0">Complaints Received Over Time</h2>
+                  <button class="btn btn-sm btn-outline-primary rounded-3" data-jump-section="analyticsSection">Full Analytics</button>
+                </div>
+                <div style="height: 270px;"><canvas id="overviewTrendChart"></canvas></div>
+              </div>
+            </div>
+            <div class="col-lg-4">
+              <div class="lt-card p-4 h-100">
+                <h2 class="h6 fw-bold mb-3">Resolved vs Pending Breakdown</h2>
+                <div style="height: 270px;"><canvas id="overviewStatusChart"></canvas></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="lt-card p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <h2 class="h6 fw-bold mb-0">Recent High-Priority &amp; Active Reports</h2>
+              <button class="btn btn-sm btn-lt-primary" data-jump-section="complaintsSection">Manage All Complaints</button>
+            </div>
+            <div class="table-responsive">
+              <table class="table align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Category</th>
+                    <th>Area</th>
+                    <th>Status</th>
+                    <th>Assigned Staff</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="overviewRecentTable"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. COMPLAINT MANAGEMENT SECTION -->
+        <section id="complaintsSection" class="admin-section d-none">
+          <div class="lt-card p-4 mb-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+              <div>
+                <h2 class="h5 fw-bold mb-1">Complaint Management</h2>
+                <p class="small text-muted-lt mb-0">Search, filter, assign technicians, update status, inspect photos/GPS, or export CSV reports.</p>
+              </div>
+              <button id="exportFilteredCsvBtn" class="btn btn-lt-primary btn-sm">
+                <i class="bi bi-download me-1"></i> Export Filtered CSV
+              </button>
+            </div>
+
+            <div class="row g-2">
+              <div class="col-md-3">
+                <input type="text" id="filterSearch" class="form-control form-control-sm" placeholder="Search Complaint ID (e.g. LT-2026-1001)">
+              </div>
+              <div class="col-md-2">
+                <select id="filterStatus" class="form-select form-select-sm">
+                  <option value="">All Statuses</option>
+                  {% for st in statuses %}
+                    <option value="{{ st }}">{{ st }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-md-3">
+                <select id="filterArea" class="form-select form-select-sm">
+                  <option value="">All Areas</option>
+                </select>
+              </div>
+              <div class="col-md-2">
+                <input type="date" id="filterDateFrom" class="form-control form-control-sm" title="From Date">
+              </div>
+              <div class="col-md-2 d-flex gap-2">
+                <input type="date" id="filterDateTo" class="form-control form-control-sm" title="To Date">
+                <button id="resetFiltersBtn" class="btn btn-sm btn-outline-secondary" title="Reset Filters"><i class="bi bi-arrow-counterclockwise"></i></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="lt-card p-4">
+            <div class="table-responsive">
+              <table class="table align-middle mb-0">
+                <thead>
+                  <tr>
+                    <th>Complaint ID</th>
+                    <th>Photo</th>
+                    <th>Issue &amp; Citizen</th>
+                    <th>Area &amp; GPS</th>
+                    <th>Status</th>
+                    <th>Assigned Staff</th>
+                    <th>Submitted</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="complaintsTableBody"></tbody>
+              </table>
+            </div>
+            <div id="complaintsEmptyState" class="lt-empty-state mt-3 d-none">
+              <div class="lt-empty-icon"><i class="bi bi-inbox"></i></div>
+              <h3 class="h5 fw-bold">No Matching Complaints Found</h3>
+              <p class="small text-muted-lt mb-0">Try clearing or adjusting your search and filter criteria.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. INTERACTIVE FAULT MAP SECTION -->
+        <section id="mapSection" class="admin-section d-none">
+          <div class="row g-4">
+            <div class="col-lg-8">
+              <div class="lt-card p-4">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                  <div>
+                    <h2 class="h5 fw-bold mb-1">Interactive Streetlight Fault Map</h2>
+                    <p class="small text-muted-lt mb-0">Markers are color-coded by status. Click any marker to view details and jump to management.</p>
+                  </div>
+                  <div class="d-flex flex-wrap gap-1">
+                    <span class="lt-badge badge-submitted">Submitted</span>
+                    <span class="lt-badge badge-under-review">Under Review</span>
+                    <span class="lt-badge badge-assigned">Assigned</span>
+                    <span class="lt-badge badge-in-progress">In Progress</span>
+                    <span class="lt-badge badge-resolved">Resolved</span>
+                    <span class="lt-badge badge-rejected">Rejected</span>
+                  </div>
+                </div>
+                <div id="adminFaultMap" class="lt-map lt-map-lg"></div>
+              </div>
+            </div>
+            <div class="col-lg-4">
+              <div class="lt-card p-4 h-100">
+                <h2 class="h5 fw-bold mb-1">Area Fault Hotspots</h2>
+                <p class="small text-muted-lt mb-3">Wards &amp; corridors ranked by active or total streetlight fault reports.</p>
+                <div id="hotspotList" class="d-flex flex-column gap-3"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 4. ANALYTICS SECTION -->
+        <section id="analyticsSection" class="admin-section d-none">
+          <div class="row g-4">
+            <div class="col-lg-7">
+              <div class="lt-card p-4 h-100">
+                <h2 class="h6 fw-bold mb-3">Complaints Received Over Time</h2>
+                <div style="height: 290px;"><canvas id="analyticsTimeChart"></canvas></div>
+              </div>
+            </div>
+            <div class="col-lg-5">
+              <div class="lt-card p-4 h-100">
+                <h2 class="h6 fw-bold mb-3">Resolved vs Pending Complaints</h2>
+                <div style="height: 290px;"><canvas id="analyticsResolvedChart"></canvas></div>
+              </div>
+            </div>
+            <div class="col-lg-6">
+              <div class="lt-card p-4 h-100">
+                <h2 class="h6 fw-bold mb-3">Area-Wise Complaint Distribution</h2>
+                <div style="height: 300px;"><canvas id="analyticsAreaChart"></canvas></div>
+              </div>
+            </div>
+            <div class="col-lg-6">
+              <div class="lt-card p-4 h-100">
+                <h2 class="h6 fw-bold mb-3">Most Frequently Reported Fault Categories</h2>
+                <div style="height: 300px;"><canvas id="analyticsCategoryChart"></canvas></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 5. MAINTENANCE STAFF MANAGEMENT SECTION -->
+        <section id="staffSection" class="admin-section d-none">
+          <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+            <div>
+              <h2 class="h5 fw-bold mb-1">Maintenance Staff Management</h2>
+              <p class="small text-muted-lt mb-0">Add field engineers, monitor assigned vs completed workloads, and update task progress.</p>
+            </div>
+            <button class="btn btn-lt-primary" data-bs-toggle="modal" data-bs-target="#addStaffModal">
+              <i class="bi bi-person-plus-fill me-1"></i> Add Maintenance Staff
+            </button>
+          </div>
+
+          <div id="staffCardsGrid" class="row g-4"></div>
+        </section>
+
+        <!-- 6. NOTIFICATIONS SECTION -->
+        <section id="notificationsSection" class="admin-section d-none">
+          <div class="lt-card p-4">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+              <div>
+                <h2 class="h5 fw-bold mb-1">System &amp; Admin Notifications</h2>
+                <p class="small text-muted-lt mb-0">Alerts for submissions, status changes, assignments, and resolutions addressed to <strong>{{ admin.full_name }}</strong>.</p>
+              </div>
+              <button id="markAllReadPageBtn" class="btn btn-sm btn-outline-primary rounded-3">
+                <i class="bi bi-check2-all me-1"></i> Mark All Read
+              </button>
+            </div>
+            <div id="adminNotificationsList" class="d-flex flex-column gap-2"></div>
+          </div>
+        </section>
+
+        <!-- 7. ADMIN PROFILE & ACCOUNT SECTION -->
+        <section id="profileSection" class="admin-section d-none">
+          <div class="row g-4">
+            <div class="col-lg-5">
+              <div class="lt-card p-4 text-center h-100">
+                <div class="lt-avatar lt-avatar-lg mx-auto mb-3">{{ admin.initials }}</div>
+                <h2 class="h4 fw-bold mb-1">{{ admin.full_name }}</h2>
+                <p class="small text-primary fw-semibold mb-3">{{ admin.role }}</p>
+                <div class="text-start small border-top pt-3 d-flex flex-column gap-2">
+                  <div class="d-flex justify-content-between">
+                    <span class="text-muted-lt">Profile Initials</span>
+                    <span class="fw-bold">{{ admin.initials }}</span>
+                  </div>
+                  <div class="d-flex justify-content-between">
+                    <span class="text-muted-lt">Username</span>
+                    <span class="fw-semibold">{{ admin.username }}</span>
+                  </div>
+                  <div class="d-flex justify-content-between">
+                    <span class="text-muted-lt">Official Email</span>
+                    <span class="fw-semibold">{{ admin.email }}</span>
+                  </div>
+                  <div class="d-flex justify-content-between">
+                    <span class="text-muted-lt">Last Login</span>
+                    <span class="fw-semibold">{{ admin.last_login or 'Current Session' }}</span>
+                  </div>
+                </div>
+                <div class="alert alert-info small text-start mt-3 mb-0 rounded-3">
+                  <i class="bi bi-sliders me-1"></i> Administrator display name (<strong>{{ admin.full_name }}</strong>) is centrally configured in <code>config.py</code>.
+                </div>
+              </div>
+            </div>
+
+            <div class="col-lg-7">
+              <div class="lt-card p-4 h-100">
+                <h3 class="h5 fw-bold mb-3"><i class="bi bi-shield-lock text-primary me-2"></i>Admin Account Security</h3>
+                <form id="adminPasswordForm">
+                  <div class="mb-3">
+                    <label class="form-label small fw-semibold">Current Password</label>
+                    <input type="password" class="form-control" name="current_password" required>
+                  </div>
+                  <div class="mb-3">
+                    <label class="form-label small fw-semibold">New Password (min 6 chars)</label>
+                    <input type="password" class="form-control" name="new_password" minlength="6" required>
+                  </div>
+                  <button type="submit" class="btn btn-lt-primary">Update Password</button>
+                </form>
+              </div>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Manage Complaint Modal -->
+  <div class="modal fade" id="manageComplaintModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+      <div class="modal-content shadow-lg">
+        <div class="modal-header border-bottom">
+          <div>
+            <h5 class="modal-title fw-bold">Manage Complaint <span id="modalComplaintCode" class="text-primary"></span></h5>
+            <div id="modalComplaintSub" class="small text-muted-lt"></div>
+          </div>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body">
+          <div class="row g-3 mb-3">
+            <div class="col-md-6">
+              <img id="modalComplaintPhoto" src="" alt="Complaint evidence" class="img-fluid rounded-3 w-100" style="max-height: 220px; object-fit: cover;">
+            </div>
+            <div class="col-md-6">
+              <div id="modalComplaintMiniMap" class="lt-map" style="height: 220px;"></div>
+            </div>
+          </div>
+
+          <div class="p-3 rounded-3 mb-3 small" style="background: var(--lt-surface-alt); border: 1px solid var(--lt-border);">
+            <div class="fw-semibold mb-1">Problem Description</div>
+            <div id="modalComplaintDesc"></div>
+          </div>
+
+          <form id="updateComplaintForm">
+            <input type="hidden" id="editComplaintId">
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold">Status</label>
+                <select id="editStatus" class="form-select" required>
+                  {% for st in statuses %}
+                    <option value="{{ st }}">{{ st }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold">Assign Maintenance Staff</label>
+                <select id="editStaffId" class="form-select">
+                  <option value="">Unassigned</option>
+                </select>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold">Expected Resolution Date</label>
+                <input type="date" id="editEtaDate" class="form-control">
+              </div>
+              <div class="col-12">
+                <label class="form-label small fw-semibold">Administrative Remarks (Logged by {{ admin.full_name }})</label>
+                <textarea id="editRemarks" class="form-control" rows="3" placeholder="Add inspection findings, dispatch notes, or resolution verification..."></textarea>
+              </div>
+            </div>
+          </form>
+        </div>
+        <div class="modal-footer border-top justify-content-between">
+          <button type="button" id="modalDeleteComplaintBtn" class="btn btn-outline-danger rounded-3">
+            <i class="bi bi-trash me-1"></i> Delete Complaint
+          </button>
+          <div class="d-flex gap-2">
+            <button type="button" class="btn btn-outline-secondary rounded-3" data-bs-dismiss="modal">Close</button>
+            <button type="submit" form="updateComplaintForm" class="btn btn-lt-primary">
+              <i class="bi bi-check2-circle me-1"></i> Save Changes
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Staff Modal -->
+  <div class="modal fade" id="addStaffModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content shadow-lg">
+        <div class="modal-header border-bottom">
+          <h5 class="modal-title fw-bold">Add Maintenance Staff</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <form id="addStaffForm">
+          <div class="modal-body">
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Full Name</label>
+              <input type="text" class="form-control" name="full_name" placeholder="e.g. Suresh Naik" required>
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Phone</label>
+                <input type="tel" class="form-control" name="phone" placeholder="9820001122" required>
+              </div>
+              <div class="col-6">
+                <label class="form-label small fw-semibold">Email</label>
+                <input type="email" class="form-control" name="email" placeholder="tech@lighttrack.gov" required>
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Specialty</label>
+              <input type="text" class="form-control" name="specialty" placeholder="e.g. LED Fixtures & Ballast" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label small fw-semibold">Assigned Zone</label>
+              <input type="text" class="form-control" name="assigned_zone" placeholder="e.g. Central Ward" required>
+            </div>
+          </div>
+          <div class="modal-footer border-top">
+            <button type="button" class="btn btn-outline-secondary rounded-3" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-lt-primary">Add Staff Member</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- Photo Lightbox Modal -->
+  <div class="modal fade" id="photoLightboxModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content">
+        <div class="modal-header border-bottom">
+          <h5 class="modal-title fw-bold" id="lightboxTitle">Streetlight Photo</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body text-center p-3">
+          <img id="lightboxImage" src="" alt="Full streetlight photo" class="img-fluid rounded-3" style="max-height: 70vh;">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast, Confirm, Loading -->
+  <div id="ltToastContainer" class="toast-container position-fixed bottom-0 end-0 p-3" style="z-index: 1090;"></div>
+
+  <div class="modal fade" id="ltConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content shadow-lg">
+        <div class="modal-header border-bottom">
+          <h5 class="modal-title fw-bold" id="ltConfirmTitle">Confirm Action</h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body py-3" id="ltConfirmMessage">Are you sure?</div>
+        <div class="modal-footer border-top">
+          <button type="button" class="btn btn-outline-secondary rounded-3" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-danger rounded-3" id="ltConfirmOkBtn">Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div id="ltLoadingOverlay" class="lt-loading-backdrop">
+    <div class="lt-card p-4 text-center shadow-lg" style="min-width: 240px;">
+      <div class="spinner-border text-primary mb-3" role="status"></div>
+      <div id="ltLoadingText" class="fw-semibold small">Updating dashboard...</div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+  <script>
+    window.LIGHTTRACK_DEFAULT_CENTER = {{ default_center | tojson }};
+    window.LIGHTTRACK_ADMIN_NAME = {{ admin.full_name | tojson }};
+  </script>
+  <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+</body>
+</html>

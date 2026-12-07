@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+{% block title %}Track Complaint – LightTrack{% endblock %}
+
+{% block content %}
+<section class="py-4 py-lg-5">
+  <div class="container">
+    <!-- Search Banner -->
+    <div class="lt-card p-4 p-lg-5 mb-4 text-white" style="background: linear-gradient(135deg, #14213D, #253B6E);">
+      <div class="row align-items-center gy-3">
+        <div class="col-lg-6">
+          <span class="badge bg-warning text-dark rounded-pill px-3 py-2 mb-2 fw-semibold">
+            <i class="bi bi-activity me-1"></i> Real-Time Status Tracker
+          </span>
+          <h1 class="h2 fw-bold mb-1">Track Your Streetlight Complaint</h1>
+          <p class="small opacity-75 mb-0">Enter your unique Complaint ID to inspect repair progress, assigned maintenance staff, and resolution timeline.</p>
+        </div>
+        <div class="col-lg-6">
+          <form id="trackSearchForm" class="d-flex gap-2">
+            <div class="input-group input-group-lg">
+              <span class="input-group-text bg-white border-0 text-primary"><i class="bi bi-hash"></i></span>
+              <input type="text" id="trackCodeInput" class="form-control border-0" placeholder="Enter Complaint ID (e.g. LT-2026-1001)" value="{{ searched_code or '' }}" required>
+            </div>
+            <button type="submit" class="btn btn-lt-accent px-4 flex-shrink-0">Track</button>
+          </form>
+          {% if sample_codes %}
+          <div class="d-flex flex-wrap align-items-center gap-2 mt-2 small">
+            <span class="opacity-75">Quick samples:</span>
+            {% for sc in sample_codes %}
+              <a href="{{ url_for('track_complaint_by_id', complaint_code=sc.complaint_code) }}" class="badge bg-white bg-opacity-10 text-warning border border-warning border-opacity-25 text-decoration-none">
+                {{ sc.complaint_code }} ({{ sc.status }})
+              </a>
+            {% endfor %}
+          </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+
+    {% if complaint %}
+      <!-- Complaint Overview Card -->
+      <div class="lt-card p-4 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 pb-3 border-bottom">
+          <div>
+            <div class="text-muted-lt small fw-medium">Complaint Reference ID</div>
+            <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+              <h2 class="h3 fw-bold mb-0 text-primary">{{ complaint.complaint_code }}</h2>
+              <span class="lt-badge badge-{{ complaint.status.lower().replace(' ', '-') }}">
+                {{ complaint.status }}
+              </span>
+              <span class="badge bg-secondary-subtle text-secondary rounded-pill">{{ complaint.priority }} Priority</span>
+            </div>
+          </div>
+          <div class="text-lg-end small">
+            <div class="text-muted-lt">Submitted On</div>
+            <div class="fw-semibold">{{ complaint.created_at }}</div>
+          </div>
+        </div>
+
+        <!-- Visual Progress Timeline -->
+        <div class="pt-4">
+          <h3 class="h6 fw-bold text-uppercase text-muted-lt mb-3">Repair Progress Timeline</h3>
+
+          {% set standard_steps = ['Submitted', 'Under Review', 'Assigned', 'In Progress', 'Resolved'] %}
+          {% set step_icons = {
+            'Submitted': 'bi-send-fill',
+            'Under Review': 'bi-search',
+            'Assigned': 'bi-person-badge-fill',
+            'In Progress': 'bi-tools',
+            'Resolved': 'bi-check-lg',
+            'Rejected': 'bi-x-lg'
+          } %}
+          {% set status_order = {
+            'Submitted': 0,
+            'Under Review': 1,
+            'Assigned': 2,
+            'In Progress': 3,
+            'Resolved': 4
+          } %}
+
+          {% if complaint.status == 'Rejected' %}
+            <div class="lt-timeline">
+              {% for st in ['Submitted', 'Under Review', 'Rejected'] %}
+                <div class="lt-timeline-step {% if st == 'Rejected' %}rejected{% else %}completed{% endif %}">
+                  <div class="lt-timeline-dot"><i class="bi {{ step_icons[st] }}"></i></div>
+                  <div>
+                    <div class="fw-bold small">{{ st }}</div>
+                    <div class="text-muted-lt" style="font-size: 0.74rem;">
+                      {% if st == 'Rejected' %}Closed / Redirected{% else %}Completed{% endif %}
+                    </div>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% else %}
+            {% set current_idx = status_order.get(complaint.status, 0) %}
+            <div class="lt-timeline">
+              {% for st in standard_steps %}
+                {% set idx = loop.index0 %}
+                {% if idx < current_idx or (complaint.status == 'Resolved' and idx == current_idx) %}
+                  {% set step_cls = 'completed' %}
+                {% elif idx == current_idx %}
+                  {% set step_cls = 'current' %}
+                {% else %}
+                  {% set step_cls = '' %}
+                {% endif %}
+                <div class="lt-timeline-step {{ step_cls }}">
+                  <div class="lt-timeline-dot"><i class="bi {{ step_icons[st] }}"></i></div>
+                  <div>
+                    <div class="fw-bold small">{{ st }}</div>
+                    <div class="text-muted-lt" style="font-size: 0.74rem;">
+                      {% if step_cls == 'completed' %}Done{% elif step_cls == 'current' %}Active Stage{% else %}Pending{% endif %}
+                    </div>
+                  </div>
+                </div>
+              {% endfor %}
+            </div>
+          {% endif %}
+        </div>
+      </div>
+
+      <!-- Detailed Grid -->
+      <div class="row g-4">
+        <div class="col-lg-7">
+          <div class="lt-card p-4 h-100">
+            <h3 class="h5 fw-bold mb-3"><i class="bi bi-file-earmark-text text-primary me-2"></i>Reported Issue Details</h3>
+
+            <div class="row g-3 mb-4">
+              <div class="col-sm-6">
+                <div class="small text-muted-lt">Fault Category</div>
+                <div class="fw-semibold">{{ complaint.category }}</div>
+              </div>
+              <div class="col-sm-6">
+                <div class="small text-muted-lt">Reported By</div>
+                <div class="fw-semibold">{{ complaint.reporter_name }}</div>
+              </div>
+              <div class="col-sm-6">
+                <div class="small text-muted-lt">Street / Area</div>
+                <div class="fw-semibold"><i class="bi bi-geo-alt-fill text-danger me-1"></i>{{ complaint.area_name }}</div>
+              </div>
+              <div class="col-sm-6">
+                <div class="small text-muted-lt">GPS Coordinates</div>
+                <div class="fw-semibold font-monospace small">{{ "%.6f"|format(complaint.latitude) }}, {{ "%.6f"|format(complaint.longitude) }}</div>
+              </div>
+              <div class="col-sm-6">
+                <div class="small text-muted-lt">Assigned Maintenance Team</div>
+                <div class="fw-semibold">
+                  {% if complaint.staff_name %}
+                    <i class="bi bi-person-check-fill text-success me-1"></i>{{ complaint.staff_name }}
+                    <div class="small text-muted-lt">{{ complaint.staff_specialty }} ({{ complaint.staff_phone }})</div>
+                  {% else %}
+                    <span class="text-muted-lt">Awaiting assignment</span>
+                  {% endif %}
+                </div>
+              </div>
+              <div class="col-sm-6">
+                <div class="small text-muted-lt">Expected Resolution Date</div>
+                <div class="fw-semibold">
+                  {% if complaint.expected_resolution_date %}
+                    <i class="bi bi-calendar-event text-primary me-1"></i>{{ complaint.expected_resolution_date }}
+                  {% else %}
+                    <span class="text-muted-lt">To be scheduled</span>
+                  {% endif %}
+                </div>
+              </div>
+            </div>
+
+            <div class="p-3 rounded-3 mb-4" style="background: var(--lt-surface-alt); border: 1px solid var(--lt-border);">
+              <div class="small fw-semibold text-muted-lt mb-1">Citizen Problem Description</div>
+              <p class="mb-0 small">{{ complaint.description }}</p>
+            </div>
+
+            {% if complaint.admin_remarks %}
+            <div class="p-3 rounded-3 mb-4" style="background: rgba(37, 99, 235, 0.08); border: 1px solid rgba(37, 99, 235, 0.2);">
+              <div class="small fw-semibold text-primary mb-1"><i class="bi bi-chat-square-quote me-1"></i>Administrative Remarks</div>
+              <p class="mb-0 small">{{ complaint.admin_remarks }}</p>
+            </div>
+            {% endif %}
+
+            <h4 class="h6 fw-bold mb-3">Status Activity Log</h4>
+            <div class="lt-audit-list">
+              {% for h in history %}
+                <div class="lt-audit-item">
+                  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <span class="fw-bold small">{{ h.status }}</span>
+                    <span class="text-muted-lt" style="font-size: 0.75rem;">{{ h.created_at }}</span>
+                  </div>
+                  <div class="small text-muted-lt mt-1">{{ h.remarks }}</div>
+                  <div class="text-muted-lt mt-1" style="font-size: 0.72rem;">Updated by: <strong>{{ h.updated_by }}</strong></div>
+                </div>
+              {% endfor %}
+            </div>
+          </div>
+        </div>
+
+        <!-- Photo & Location Map -->
+        <div class="col-lg-5">
+          <div class="lt-card p-4 mb-4">
+            <h3 class="h5 fw-bold mb-3"><i class="bi bi-image text-primary me-2"></i>Uploaded Photograph</h3>
+            {% if complaint.photo_path %}
+              <img src="{{ url_for('uploaded_media', filename=complaint.photo_path.rsplit('/', 1)[-1]) }}" alt="Uploaded streetlight fault" class="img-fluid rounded-4 w-100" style="max-height: 270px; object-fit: cover;">
+            {% else %}
+              <div class="lt-empty-state py-4">
+                <i class="bi bi-image fs-2 text-muted-lt"></i>
+                <div class="small text-muted-lt mt-2">No photograph attached.</div>
+              </div>
+            {% endif %}
+          </div>
+
+          <div class="lt-card p-4">
+            <h3 class="h5 fw-bold mb-3"><i class="bi bi-pin-map-fill text-danger me-2"></i>Reported Map Location</h3>
+            <div id="trackDetailMap" class="lt-map lt-map-sm"></div>
+          </div>
+        </div>
+      </div>
+
+    {% elif searched_code %}
+      <div class="lt-empty-state">
+        <div class="lt-empty-icon text-danger" style="background: var(--lt-coral-soft); color: var(--lt-coral);">
+          <i class="bi bi-search"></i>
+        </div>
+        <h2 class="h4 fw-bold">Complaint ID "{{ searched_code }}" Not Found</h2>
+        <p class="text-muted-lt small mb-3">Please verify the complaint code (e.g. <code>LT-2026-1001</code>) and try again.</p>
+        <a href="{{ url_for('report_fault') }}" class="btn btn-lt-primary">Report a New Streetlight Fault</a>
+      </div>
+    {% else %}
+      <div class="lt-empty-state">
+        <div class="lt-empty-icon"><i class="bi bi-compass"></i></div>
+        <h2 class="h4 fw-bold">Enter a Complaint ID Above</h2>
+        <p class="text-muted-lt small mb-0">You can also click one of the quick sample IDs in the search bar to preview live complaint tracking.</p>
+      </div>
+    {% endif %}
+  </div>
+</section>
+{% endblock %}
+
+{% block scripts %}
+{% if complaint %}
+<script>
+  window.LIGHTTRACK_TRACK_COMPLAINT = {{ complaint | tojson }};
+</script>
+{% endif %}
+<script src="{{ url_for('static', filename='js/track.js') }}"></script>
+{% endblock %}

@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: lighttrack
+    runtime: python
+    plan: starter
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn app:app --bind 0.0.0.0:$PORT --workers 1 --timeout 120
+    healthCheckPath: /healthz
+    disk:
+      name: lighttrack-data
+      mountPath: /var/data
+      sizeGB: 1
+    envVars:
+      - key: LIGHTTRACK_DATA_DIR
+        value: /var/data
+      - key: LIGHTTRACK_SECRET_KEY
+        generateValue: true
+      - key: LIGHTTRACK_ADMIN_PASSWORD
+        generateValue: true
+      - key: LIGHTTRACK_SEED_SAMPLE_DATA
+        value: "false"
