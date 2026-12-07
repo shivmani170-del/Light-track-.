@@ -11,9 +11,9 @@ def compute_initials(full_name: str) -> str:
     """Compute up to two uppercase initials from a full name."""
     parts = [part for part in full_name.strip().split() if part]
     if not parts:
-        return "SS"
+        return "F"
     if len(parts) == 1:
-        return parts[0][:2].upper()
+        return parts[0][0].upper()
     return f"{parts[0][0]}{parts[-1][0]}".upper()
 
 
@@ -23,7 +23,7 @@ class Config:
 
     # Central Administrator Identity Configuration
     # Change ADMIN_NAME here to update the default admin display name across the app.
-    ADMIN_NAME = os.environ.get("LIGHTTRACK_ADMIN_NAME", "Shivmani Santosh")
+    ADMIN_NAME = os.environ.get("LIGHTTRACK_ADMIN_NAME", "FIG")
     ADMIN_INITIALS = compute_initials(ADMIN_NAME)
     ADMIN_USERNAME = os.environ.get("LIGHTTRACK_ADMIN_USERNAME", "Fig")
     ADMIN_EMAIL = os.environ.get("LIGHTTRACK_ADMIN_EMAIL", "admin@lighttrack.gov")

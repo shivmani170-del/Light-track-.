@@ -31,7 +31,7 @@ For a public deployment, set `LIGHTTRACK_SECRET_KEY` and `LIGHTTRACK_ADMIN_PASSW
 | `LIGHTTRACK_SECRET_KEY` | Flask session signing key | Development-only value |
 | `LIGHTTRACK_ADMIN_PASSWORD` | Password for the initial administrator | Pre-hashed local development default |
 | `LIGHTTRACK_ADMIN_PASSWORD_HASH` | Pre-hashed password for the initial administrator | Optional (overrides `LIGHTTRACK_ADMIN_PASSWORD`) |
-| `LIGHTTRACK_ADMIN_NAME` | Initial administrator display name | `Shivmani Santosh` |
+| `LIGHTTRACK_ADMIN_NAME` | Initial administrator display name | `FIG` |
 | `LIGHTTRACK_ADMIN_USERNAME` | Initial administrator username | `Fig` |
 | `LIGHTTRACK_ADMIN_EMAIL` | Initial administrator email | `admin@lighttrack.gov` |
 | `LIGHTTRACK_DATA_DIR` | Root folder for database and uploads | Project folder |

@@ -62,9 +62,12 @@ def is_valid_image_bytes(stream) -> bool:
 
 
 def get_configured_admin() -> dict:
-    """Fetch the primary administrator record from DB, falling back to Config."""
+    """Fetch the primary administrator record from DB, synced with Config display identity."""
     admin = query_one("SELECT id, full_name, username, email, role, initials, last_login FROM administrators ORDER BY id ASC LIMIT 1")
     if admin:
+        admin["full_name"] = Config.ADMIN_NAME
+        admin["initials"] = Config.ADMIN_INITIALS
+        admin["role"] = Config.ADMIN_ROLE
         return admin
     return {
         "id": None,
@@ -380,9 +383,9 @@ def admin_login():
         )
         if admin and check_password_hash(admin["password_hash"], password):
             session["admin_id"] = admin["id"]
-            session["admin_name"] = admin["full_name"]
+            session["admin_name"] = Config.ADMIN_NAME
             execute_write("UPDATE administrators SET last_login = ? WHERE id = ?", (now_str(), admin["id"]))
-            flash(f"Welcome back, {admin['full_name']}!", "success")
+            flash(f"Welcome back, {Config.ADMIN_NAME}!", "success")
             return redirect(url_for("admin_dashboard"))
         error = "Invalid username/email or password."
 
