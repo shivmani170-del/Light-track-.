@@ -4,7 +4,6 @@ import os
 import struct
 import zlib
 from datetime import datetime, timedelta
-from werkzeug.security import generate_password_hash
 
 from config import Config
 from db import get_db_connection
@@ -200,10 +199,14 @@ def init_database(seed: bool = True, db_path: str | None = None) -> None:
         now = datetime.now()
         fmt = "%Y-%m-%d %H:%M:%S"
 
-        # Seed default administrator ONLY if no administrator record exists yet.
-        # Never overwrite an existing administrator's name on restart.
-        admin_count = conn.execute("SELECT COUNT(*) FROM administrators").fetchone()[0]
-        if admin_count == 0:
+        # Seed default administrator if missing, or migrate legacy username to configured one.
+        # Never overwrite password_hash when the configured username already matches.
+        admin_username = Config.get_admin_username()
+        admin_password_hash = Config.get_admin_password_hash()
+        admin_row = conn.execute(
+            "SELECT id, username FROM administrators ORDER BY id ASC LIMIT 1"
+        ).fetchone()
+        if admin_row is None:
             conn.execute(
                 """
                 INSERT INTO administrators (
@@ -212,13 +215,19 @@ def init_database(seed: bool = True, db_path: str | None = None) -> None:
                 """,
                 (
                     Config.ADMIN_NAME,
-                    Config.ADMIN_USERNAME,
+                    admin_username,
                     Config.ADMIN_EMAIL,
-                    generate_password_hash(Config.ADMIN_DEFAULT_PASSWORD),
+                    admin_password_hash,
                     Config.ADMIN_ROLE,
                     Config.ADMIN_INITIALS,
                     now.strftime(fmt),
                 ),
+            )
+            conn.commit()
+        elif admin_row["username"] != admin_username:
+            conn.execute(
+                "UPDATE administrators SET username = ?, password_hash = ? WHERE id = ?",
+                (admin_username, admin_password_hash, admin_row["id"]),
             )
             conn.commit()
 

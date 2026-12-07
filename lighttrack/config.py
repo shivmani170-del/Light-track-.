@@ -2,6 +2,8 @@
 
 import os
 
+from werkzeug.security import generate_password_hash
+
 BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 
 
@@ -23,10 +25,31 @@ class Config:
     # Change ADMIN_NAME here to update the default admin display name across the app.
     ADMIN_NAME = os.environ.get("LIGHTTRACK_ADMIN_NAME", "Shivmani Santosh")
     ADMIN_INITIALS = compute_initials(ADMIN_NAME)
-    ADMIN_USERNAME = os.environ.get("LIGHTTRACK_ADMIN_USERNAME", "shivmani.santosh")
+    ADMIN_USERNAME = os.environ.get("LIGHTTRACK_ADMIN_USERNAME", "Fig")
     ADMIN_EMAIL = os.environ.get("LIGHTTRACK_ADMIN_EMAIL", "admin@lighttrack.gov")
-    ADMIN_DEFAULT_PASSWORD = os.environ.get("LIGHTTRACK_ADMIN_PASSWORD", "Admin@123")
+    # Pre-hashed fallback credential for local setup; override in production via env vars.
+    _DEFAULT_ADMIN_PASSWORD_HASH = (
+        "scrypt:32768:8:1$RlO5VRN4aE3bJy1L$"
+        "a320e57a9b64d6e63089086d78b41b90f2eab0f3683ac4800d52dc5a01b1f470"
+        "b46667b6f4ca0408d34c91a5c7aae3dd9db3007cf506c8307a9885d6ec62b1db"
+    )
     ADMIN_ROLE = "Municipal Lighting Administrator"
+
+    @classmethod
+    def get_admin_username(cls) -> str:
+        """Return configured admin username from environment or default."""
+        return os.environ.get("LIGHTTRACK_ADMIN_USERNAME", cls.ADMIN_USERNAME)
+
+    @classmethod
+    def get_admin_password_hash(cls) -> str:
+        """Return hashed admin password from environment or pre-hashed default."""
+        env_hash = os.environ.get("LIGHTTRACK_ADMIN_PASSWORD_HASH", "").strip()
+        if env_hash:
+            return env_hash
+        env_password = os.environ.get("LIGHTTRACK_ADMIN_PASSWORD")
+        if env_password:
+            return generate_password_hash(env_password)
+        return cls._DEFAULT_ADMIN_PASSWORD_HASH
 
     # Security & Sessions
     SECRET_KEY = os.environ.get(

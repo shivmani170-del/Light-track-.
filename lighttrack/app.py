@@ -69,7 +69,7 @@ def get_configured_admin() -> dict:
     return {
         "id": None,
         "full_name": Config.ADMIN_NAME,
-        "username": Config.ADMIN_USERNAME,
+        "username": Config.get_admin_username(),
         "email": Config.ADMIN_EMAIL,
         "role": Config.ADMIN_ROLE,
         "initials": Config.ADMIN_INITIALS,
